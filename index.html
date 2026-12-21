@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Who Gets the Call First? — BrightPath Lead Scoring</title>
+<style>
+  :root {
+    --navy: #0f2942;
+    --teal: #0d9488;
+    --teal-soft: #e6f7f5;
+    --blue: #2563eb;
+    --blue-soft: #eff6ff;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --slate: #475569;
+    --ink: #0f172a;
+    --line: #e2e8f0;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.48;
+  }
+  button { font: inherit; cursor: pointer; border: none; }
+  .app { max-width: 1080px; margin: 0 auto; padding: 14px 12px 48px; }
+  .hero {
+    background: linear-gradient(135deg, #0f2942 0%, #164e63 100%);
+    color: #fff;
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    box-shadow: 0 10px 24px rgba(15, 41, 66, 0.16);
+  }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .hero h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+  .hero p { margin: 6px 0 0; font-size: 14px; color: #cbd5e1; max-width: 720px; }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    background: rgba(255,255,255,0.12);
+    padding: 5px;
+    border-radius: 12px;
+    margin-top: 14px;
+  }
+  .tab-btn {
+    padding: 10px 8px;
+    border-radius: 9px;
+    background: transparent;
+    color: #e2e8f0;
+    font-weight: 600;
+    font-size: 13px;
+    transition: all 0.2s ease;
+  }
+  .tab-btn.active { background: #fff; color: var(--navy); box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+  .panel { display: none; animation: fadeUp 0.28s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+  .kpi b { display: block; font-size: 20px; color: var(--navy); }
+  .kpi span { font-size: 12px; color: var(--slate); font-weight: 600; }
+  .pill-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .case-pill {
+    width: 34px; height: 34px; border-radius: 99px;
+    background: #fff; border: 1.5px solid var(--line);
+    font-weight: 700; color: var(--slate); font-size: 13px;
+    transition: all 0.2s;
+  }
+  .case-pill.active { background: var(--navy); color: #fff; border-color: var(--navy); transform: scale(1.06); }
+  .case-pill.done { background: var(--teal-soft); border-color: var(--teal); color: var(--teal); }
+  .grid-2 { display: grid; grid-template-columns: 1.45fr 0.85fr; gap: 14px; align-items: start; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+  .parent-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+  .parent-head h2 { margin: 0; font-size: 19px; color: var(--navy); }
+  .badge {
+    display: inline-block; padding: 4px 10px; border-radius: 99px;
+    font-size: 12px; font-weight: 700; background: var(--teal-soft); color: var(--teal);
+  }
+  .quote {
+    margin: 10px 0;
+    padding: 10px 12px;
+    background: #f8fafc;
+    border-left: 3.5px solid var(--teal);
+    border-radius: 0 8px 8px 0;
+    font-style: italic;
+    color: #1e293b;
+    font-size: 14px;
+  }
+  .persona-bio {
+    margin: 0 0 12px;
+    font-size: 14px;
+    color: #334155;
+    background: #f8fafc;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+  }
+  .persona-bio strong { color: var(--navy); }
+  .fit-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .fit-box { background: #f8fafc; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-size: 12.5px; }
+  .fit-box small { display: block; color: var(--slate); font-weight: 700; font-size: 11px; text-transform: uppercase; margin-bottom: 2px; }
+  .timeline { border-left: 2px solid #cbd5e1; margin: 12px 0 0 8px; padding-left: 16px; }
+  .step {
+    position: relative; margin-bottom: 12px;
+    padding: 10px 12px; border-radius: 10px;
+    background: #f8fafc; border: 1px solid var(--line);
+    opacity: 0.35; transform: translateX(-6px); transition: all 0.35s ease;
+  }
+  .step.show { opacity: 1; transform: translateX(0); }
+  .step::before {
+    content: ""; position: absolute; left: -22px; top: 14px;
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--teal); border: 2px solid #fff; box-shadow: 0 0 0 2px var(--teal);
+  }
+  .step.neg::before { background: var(--red); box-shadow: 0 0 0 2px var(--red); }
+  .step-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--slate); }
+  .pts { padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 800; background: var(--blue-soft); color: var(--blue); }
+  .pts.neg { background: var(--red-soft); color: var(--red); }
+  .step p { margin: 4px 0 0; font-size: 13.5px; color: var(--ink); }
+  .gauge-card { position: sticky; top: 12px; text-align: center; }
+  .gauge-wrap { position: relative; width: 170px; height: 170px; margin: 6px auto; }
+  .gauge-val {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .gauge-val strong { font-size: 40px; line-height: 1; color: var(--navy); }
+  .gauge-val span { font-size: 12px; color: var(--slate); font-weight: 700; margin-top: 2px; }
+  .tier-pill {
+    display: inline-block; padding: 6px 12px; border-radius: 99px;
+    font-size: 12.5px; font-weight: 800; margin: 6px 0 10px;
+  }
+  .t-hot { background: #dcfce7; color: #166534; }
+  .t-warm { background: var(--amber-soft); color: #92400e; }
+  .t-jr { background: var(--blue-soft); color: #1e40af; }
+  .t-cold { background: var(--red-soft); color: #991b1b; }
+  .break-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 14px; }
+  .break-cell { background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 7px 6px; font-size: 12px; }
+  .break-cell b { display: block; font-size: 15px; color: var(--navy); }
+  .route-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .r-btn {
+    padding: 10px 8px; border-radius: 10px; border: 1.5px solid var(--line);
+    background: #fff; font-weight: 700; font-size: 12.5px; color: var(--ink);
+    transition: all 0.2s;
+  }
+  .r-btn:hover { border-color: var(--teal); background: var(--teal-soft); }
+  .r-btn.correct { background: #dcfce7; border-color: #16a34a; color: #166534; }
+  .r-btn.wrong { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+  .feedback {
+    margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+    font-size: 13px; text-align: left; display: none;
+  }
+  .feedback.show { display: block; }
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
+  .btn-primary { background: var(--navy); color: #fff; padding: 9px 14px; border-radius: 9px; font-weight: 700; font-size: 13px; }
+  .btn-ghost { background: #e2e8f0; color: var(--ink); padding: 9px 14px; border-radius: 9px; font-weight: 700; font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+  .chip {
+    padding: 8px 12px; border-radius: 9px; border: 1.5px solid var(--line);
+    background: #fff; font-size: 13px; font-weight: 600; color: var(--ink);
+  }
+  .chip.on { background: var(--teal-soft); border-color: var(--teal); color: var(--teal); }
+  .chip.neg.on { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+  .step-card {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 12px 14px; border-radius: 12px; background: #fff;
+    border: 1px solid var(--line); margin-bottom: 10px;
+  }
+  .step-num {
+    min-width: 28px; height: 28px; border-radius: 50%;
+    background: var(--navy); color: #fff; font-weight: 800; font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toggle-box { margin-top: 8px; }
+  .toggle-btn {
+    background: var(--teal-soft); color: var(--teal);
+    border: 1px solid #99f6e4; padding: 6px 12px; border-radius: 99px;
+    font-size: 12.5px; font-weight: 700;
+  }
+  .toggle-body {
+    display: none; margin-top: 8px; padding: 10px 12px;
+    background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px;
+    font-size: 13px; color: #134e4a;
+  }
+  .toggle-body.open { display: block; }
+  .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+  .feas-card { border-radius: 12px; padding: 14px; border: 1.5px solid var(--line); background: #fff; font-size: 13.5px; }
+  .feas-green { background: #f0fdf4; border-color: #86efac; }
+  .feas-amber { background: var(--amber-soft); border-color: #fcd34d; }
+  .feas-red { background: var(--red-soft); border-color: #fca5a5; }
+  .feas-card h3 { margin: 0 0 8px; font-size: 15px; }
+  .feas-card ul { margin: 0; padding-left: 18px; }
+  .feas-card li { margin-bottom: 6px; }
+  @media (max-width: 780px) {
+    .grid-2, .three-col { grid-template-columns: 1fr; }
+    .tabs { grid-template-columns: repeat(2, 1fr); }
+    .fit-strip { grid-template-columns: 1fr; }
+    .gauge-card { position: static; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hero">
+    <div class="hero-top">
+      <div>
+        <h1>Who Gets the Call First?</h1>
+        <p>BrightPath Tuition — 10 real Indian parent scenarios showing how lead scoring protects counsellors' time, speeds up callbacks for serious families, and stops wasted ad spend.</p>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="cases">1. Parent Cases (10)</button>
+      <button class="tab-btn" data-tab="builder">2. Score Builder</button>
+      <button class="tab-btn" data-tab="plan">3. Action Plan</button>
+      <button class="tab-btn" data-tab="crm">4. CRM Setup</button>
+    </div>
+  </div>
+
+  <!-- TAB 1: PARENT CASES -->
+  <section id="tab-cases" class="panel active">
+    <div class="kpi-row">
+      <div class="kpi"><b id="kpiHot">0 / 3</b><span>Hot Leads Protected</span></div>
+      <div class="kpi"><b id="kpiSaved">0 min</b><span>Team Time Saved</span></div>
+      <div class="kpi"><b id="kpiDone">0 / 10</b><span>Cases Checked</span></div>
+    </div>
+    <div class="pill-bar" id="pillBar"></div>
+    <div class="grid-2">
+      <div class="card" id="caseCard"></div>
+      <div class="card gauge-card">
+        <div class="gauge-wrap">
+          <svg width="170" height="170" viewBox="0 0 170 170">
+            <circle cx="85" cy="85" r="72" stroke="#e2e8f0" stroke-width="14" fill="none"/>
+            <circle id="gaugeArc" cx="85" cy="85" r="72" stroke="#0d9488" stroke-width="14" fill="none"
+              stroke-linecap="round" stroke-dasharray="452.39" stroke-dashoffset="452.39"
+              transform="rotate(-90 85 85)" style="transition:stroke-dashoffset 0.55s ease, stroke 0.3s ease"/>
+          </svg>
+          <div class="gauge-val"><strong id="scoreNum">0</strong><span>/ 100</span></div>
+        </div>
+        <div id="tierBadge" class="tier-pill t-cold">Scoring...</div>
+        <div class="break-grid">
+          <div class="break-cell"><b id="bFit">0</b>Fit</div>
+          <div class="break-cell"><b id="bIntent">0</b>Journey</div>
+          <div class="break-cell"><b id="bDed">0</b>Deductions</div>
+        </div>
+        <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px;">Where should this parent go?</div>
+        <div class="route-btns">
+          <button class="r-btn" data-route="TOP">Top Counsellor<br><small>&lt; 5 min call</small></button>
+          <button class="r-btn" data-route="MID">Mid Counsellor<br><small>Within 30 min</small></button>
+          <button class="r-btn" data-route="JR">Junior Counsellor<br><small>2–4 hr + WA</small></button>
+          <button class="r-btn" data-route="NO">No Call<br><small>Auto WA only</small></button>
+        </div>
+        <div id="routeFeedback" class="feedback"></div>
+        <div class="btn-row">
+          <button class="btn-ghost" id="btnReplay">Replay</button>
+          <button class="btn-primary" id="btnNext">Next Parent →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: SCORE BUILDER -->
+  <section id="tab-builder" class="panel">
+    <div class="grid-2">
+      <div class="card">
+        <h2 style="margin-top:0;color:var(--navy);">Build Any Parent &amp; Check the Score</h2>
+        <p style="font-size:13.5px;color:var(--slate);margin-top:-6px;">Tap options below to see how Fit (max 50), Journey (max 50), and Deductions combine.</p>
+        <strong>1. Student Grade (pick one)</strong>
+        <div class="chips" id="sbGrade"></div>
+        <strong>2. Buyer &amp; Board</strong>
+        <div class="chips" id="sbFit"></div>
+        <strong>3. Buying Journey Actions (max +50)</strong>
+        <div class="chips" id="sbIntent"></div>
+        <strong>4. Negative Signals / Time Decay</strong>
+        <div class="chips" id="sbDed"></div>
+      </div>
+      <div class="card gauge-card">
+        <div class="gauge-wrap">
+          <svg width="170" height="170" viewBox="0 0 170 170">
+            <circle cx="85" cy="85" r="72" stroke="#e2e8f0" stroke-width="14" fill="none"/>
+            <circle id="sbArc" cx="85" cy="85" r="72" stroke="#0d9488" stroke-width="14" fill="none"
+              stroke-linecap="round" stroke-dasharray="452.39" stroke-dashoffset="452.39"
+              transform="rotate(-90 85 85)" style="transition:stroke-dashoffset 0.35s ease, stroke 0.25s ease"/>
+          </svg>
+          <div class="gauge-val"><strong id="sbNum">0</strong><span>/ 100</span></div>
+        </div>
+        <div id="sbTier" class="tier-pill t-cold">No Call</div>
+        <div class="break-grid">
+          <div class="break-cell"><b id="sbFitOut">0</b>Fit</div>
+          <div class="break-cell"><b id="sbIntOut">0</b>Journey</div>
+          <div class="break-cell"><b id="sbDedOut">0</b>Deductions</div>
+        </div>
+        <div style="text-align:left;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;">
+          <div><strong>Who calls &amp; when:</strong> <span id="sbSla"></span></div>
+          <div style="margin-top:6px;"><strong>WhatsApp follow-up:</strong> <span id="sbWa"></span></div>
+          <div style="margin-top:6px;"><strong>What we tell Google &amp; Meta:</strong> <span id="sbAd"></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: ACTION PLAN -->
+  <section id="tab-plan" class="panel">
+    <div class="card" style="margin-bottom:14px;">
+      <h2 style="margin-top:0;color:var(--navy);">What Happens After Scoring (5 Simple Steps)</h2>
+      <div class="step-card"><div class="step-num">1</div><div><strong>Hot leads (75–100) get called first.</strong> Senior counsellors call within 5 minutes during staffed hours so board-year parents never wait.</div></div>
+      <div class="step-card"><div class="step-num">2</div><div><strong>Warm leads (55–74) get proof + a 30-min call.</strong> WhatsApp sends a short teacher clip before the counsellor dials.</div></div>
+      <div class="step-card"><div class="step-num">3</div><div><strong>Junior queue (35–54) stays low-pressure.</strong> Scheduled callback plus syllabus PDF so counsellors do not burn peak hours on browsing leads.</div></div>
+      <div class="step-card"><div class="step-num">4</div><div><strong>Cold / wrong-fit (&lt;35) get zero sales calls.</strong> Automated WhatsApp confirms if a parent is interested; Class 12/JEE requests close politely.</div></div>
+      <div class="step-card"><div class="step-num">5</div><div><strong>Feed real outcomes back to Google &amp; Meta.</strong> Only qualified leads, attended demos, and paid enrolments train ad bidding.</div></div>
+    </div>
+    <div class="three-col">
+      <div class="feas-card feas-green">
+        <h3>Ready in Week 1</h3>
+        <ul>
+          <li>Instant scoring &amp; tier routing rules inside the CRM.</li>
+          <li>WhatsApp bot capture for grade, board &amp; parent role.</li>
+          <li>Syncing qualified and attended milestones back to ad accounts.</li>
+          <li>Hiding lead ads from existing enrolled buyers.</li>
+        </ul>
+      </div>
+      <div class="feas-card feas-amber">
+        <h3>Simple Habits That Close Gaps</h3>
+        <ul>
+          <li>Stitched click paths across repeat site visits and lead forms.
+            <div class="toggle-box">
+              <button class="toggle-btn" data-toggle="t1">How this works ▾</button>
+              <div class="toggle-body" id="t1">A tiny Google Tag Manager snippet saves Monday's Meta click and Thursday's Google click in the browser, then copies both into hidden form fields when the parent submits — so the CRM sees the full path.</div>
+            </div>
+          </li>
+          <li>One dropdown: <em>"Where did you first hear about us?"</em> + unique apartment WhatsApp referral links.
+            <div class="toggle-box">
+              <button class="toggle-btn" data-toggle="t2">How this works ▾</button>
+              <div class="toggle-body" id="t2">Silent YouTube viewers pick "YouTube video" in the dropdown. Existing parents share a short unique link (e.g. ref=BP1025) so friend referrals log cleanly without overwriting paid ads.</div>
+            </div>
+          </li>
+        </ul>
+      </div>
+      <div class="feas-card feas-red">
+        <h3>Honest Platform Limit</h3>
+        <ul>
+          <li>Ad apps do not share passive view-only impressions across competitors. We handle that practically with the self-reported dropdown and a city holdout test for YouTube.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: CRM SETUP -->
+  <section id="tab-crm" class="panel">
+    <div class="card" style="background:linear-gradient(135deg,#0f2942,#1e3a5f);color:#fff;margin-bottom:14px;">
+      <p style="margin:0;font-size:15px;"><strong>How I'd get this built:</strong> I'm not a coder — a developer can connect these tools in about a week, or I can build the first working version myself using today's AI and no-code tools. My role is setting the scoring rules, checking call quality, and owning the business outcome.</p>
+    </div>
+    <div class="card" style="margin-bottom:14px;">
+      <h2 style="margin-top:0;color:var(--navy);">6 Simple Steps from Ad Click to Counsellor Call</h2>
+      <div class="step-card"><div class="step-num">1</div><div><strong>Collect enquiries in one place</strong> — Website forms, Meta Instant Forms, and WhatsApp (WATI / Interakt) all flow into the CRM (LeadSquared / Zoho / HubSpot).</div></div>
+      <div class="step-card"><div class="step-num">2</div><div><strong>Ask 3 quick qualifier questions</strong> — Grade, Board, and whether a parent or student is messaging.</div></div>
+      <div class="step-card"><div class="step-num">3</div><div><strong>Calculate the score automatically</strong> — CRM rules add Fit + Journey points and subtract inactivity decay.</div></div>
+      <div class="step-card"><div class="step-num">4</div><div><strong>Assign the right counsellor</strong> — Hot (75+) goes straight to senior counsellors; Cold (&lt;35) stays on automated WhatsApp.</div></div>
+      <div class="step-card"><div class="step-num">5</div><div><strong>Track demo show-up &amp; payment</strong> — Update CRM status after the call, demo class, and fee payment.</div></div>
+      <div class="step-card"><div class="step-num">6</div><div><strong>Send verified wins back to Google &amp; Meta</strong> — Share qualified leads, attended demos, and paid enrolments so ads find more serious parents.</div></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0;color:var(--navy);">Example CRM Card: Rajesh (Class 10 CBSE)</h3>
+      <div class="fit-strip">
+        <div class="fit-box"><small>Stage 1 · Entry</small>Meta Reel + Google Search + Fee Page</div>
+        <div class="fit-box"><small>Stage 2 · Auto Score</small>Fit 50 + Journey 45 = <strong>95 / 100</strong></div>
+        <div class="fit-box"><small>Stage 3 · Action</small>Senior Counsellor call in &lt;5 min + Demo confirmed</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const CASES = [
+  {
+    name: "Rajesh Kulkarni", city: "Pune", grade: "Class 10 CBSE",
+    quote: "Pre-board Maths score dropped. We need live help before boards, not just recorded videos.",
+    bio: "Rajesh (44, IT manager) is a focused father whose son scored 62% in his Class 10 pre-board Maths exam. He wants a teacher who catches step-by-step mistakes live and is ready to enrol this weekend if the demo clicks.",
+    child: "Class 10 CBSE, losing marks on Trigonometry steps", worry: "Board exam timeline & real doubt solving", compare: "Local coaching vs Vedantu/BrightPath",
+    fit: 50, intent: 45, ded: 0, ans: "TOP",
+    steps: [
+      { t: "Mon 8:30 PM · Instagram Reel", d: "Clicked a 30-sec teacher clip showing how to avoid losing 2 board marks.", p: 10 },
+      { t: "Wed 9:00 PM · Google Search", d: "Typed 'Class 10 CBSE live maths tuition online' and clicked BrightPath.", p: 15 },
+      { t: "Wed 9:10 PM · Fee & Teacher Page", d: "Checked annual fee (₹30,000), batch size, and teacher profile.", p: 10 },
+      { t: "Wed 9:18 PM · Demo Slot Booked", d: "Picked Sunday 6 PM slot and mentioned Trigonometry as the weak chapter.", p: 10 }
+    ]
+  },
+  {
+    name: "Meenakshi Sundaram", city: "Chennai", grade: "Class 10 State Board",
+    quote: "Please call me today evening so I can confirm timings before my daughter's unit test.",
+    bio: "Meenakshi (41, school teacher) understands academics closely. Her daughter is strong in theory but struggles with timed Maths problems, so Meenakshi wants a quick call about State Board batch timings.",
+    child: "Class 10 State Board, needs speed practice", worry: "Evening schedule clash with school homework", compare: "Nearby tuition teacher",
+    fit: 50, intent: 35, ded: 0, ans: "TOP",
+    steps: [
+      { t: "Tue 7:30 PM · Google Search", d: "Searched 'Class 10 State Board online maths tuition'.", p: 15 },
+      { t: "Tue 7:40 PM · Fee & Teacher Page", d: "Reviewed syllabus coverage and batch schedule.", p: 10 },
+      { t: "Tue 7:45 PM · Instant Callback", d: "Requested an immediate callback from a senior counsellor.", p: 10 }
+    ]
+  },
+  {
+    name: "Ananya Rao", city: "Bengaluru", grade: "Class 9 ICSE",
+    quote: "My neighbour's son improved in Science here. Booked a trial slot for Friday.",
+    bio: "Ananya (39, working mom) trusts parent recommendations over ads. After seeing her friend's message in the apartment WhatsApp group, she searched BrightPath and booked a demo immediately.",
+    child: "Class 9 ICSE, slipping in Physics numericals", worry: "Trust & proven teaching quality", compare: "Friend's recommended batch",
+    fit: 40, intent: 40, ded: 0, ans: "TOP",
+    steps: [
+      { t: "Thu 6:00 PM · Apartment WhatsApp", d: "Clicked a neighbour's unique referral link.", p: 15 },
+      { t: "Fri 11:00 AM · Google Brand Search", d: "Searched 'BrightPath Class 9 ICSE reviews'.", p: 15 },
+      { t: "Fri 11:15 AM · Demo Slot Booked", d: "Booked Friday 7 PM demo class.", p: 10 }
+    ]
+  },
+  {
+    name: "Suresh Reddy", city: "Hyderabad", grade: "Class 9 CBSE",
+    quote: "What is the exact batch size and do you share weekly progress reports with parents?",
+    bio: "Suresh (45, bank manager) is practical and compares value carefully. He is interested for next month and asked specific questions on WhatsApp, but has not picked a demo slot yet.",
+    child: "Class 9 CBSE, average marks in Maths & Science", worry: "Batch size & regular parent updates", compare: "Local group tuition",
+    fit: 40, intent: 25, ded: 0, ans: "MID",
+    steps: [
+      { t: "Mon 10:00 PM · Facebook Ad", d: "Clicked an ad explaining small-group doubt solving.", p: 10 },
+      { t: "Thu 8:15 PM · WhatsApp Reply", d: "Replied asking about batch size, fee, and timings.", p: 10 },
+      { t: "Thu 8:20 PM · Video Clip Watched", d: "Watched a 45-sec verified teacher explainer clip.", p: 5 }
+    ]
+  },
+  {
+    name: "Priya Nair", city: "Bengaluru", grade: "Class 8 ICSE",
+    quote: "My daughter hides her doubts in school. Will online classes feel too passive?",
+    bio: "Priya (37, HR lead) worries about screen fatigue and shy participation. She checked the curriculum page and messaged on WhatsApp to compare BrightPath against her apartment tutor.",
+    child: "Class 8 ICSE, shy about asking doubts", worry: "Screen time & personal attention", compare: "Apartment home tutor",
+    fit: 35, intent: 30, ded: 0, ans: "MID",
+    steps: [
+      { t: "Wed 4:00 PM · Instagram Feed Ad", d: "Tapped 'Does your child hide Maths doubts?' ad.", p: 10 },
+      { t: "Wed 4:10 PM · Curriculum Page", d: "Read Class 8 ICSE Maths & Science chapter list.", p: 10 },
+      { t: "Wed 4:25 PM · WhatsApp Question", d: "Asked about fees and how doubts are handled live.", p: 10 }
+    ]
+  },
+  {
+    name: "Sunita Agarwal", city: "Jaipur", grade: "Class 9 CBSE",
+    quote: "Sorry I missed calls — I was travelling for 5 days. Can we reschedule the demo?",
+    bio: "Sunita (42, homemaker) originally looked like a hot lead after booking a demo, then went silent for 5 days during family travel. Time-decay paused aggressive calling so counsellors stayed focused on active parents.",
+    child: "Class 9 CBSE, needs structured revision", worry: "Consistent weekly schedule", compare: "PW / self-study videos",
+    fit: 40, intent: 35, ded: -20, ans: "MID",
+    steps: [
+      { t: "Day 0 · Google Search", d: "Searched 'Class 9 CBSE maths online tuition'.", p: 15 },
+      { t: "Day 0 · Fee Page", d: "Checked annual fee and EMI option.", p: 10 },
+      { t: "Day 0 · Demo Booked", d: "Booked a demo slot.", p: 10 },
+      { t: "Day 5 · Silent / Missed Calls", d: "5 days with no reply — Time Decay applied.", p: -20 }
+    ]
+  },
+  {
+    name: "Deepak Verma", city: "Lucknow", grade: "Class 7 CBSE",
+    quote: "Just checking options for next term. Please share the syllabus PDF for now.",
+    bio: "Deepak (40, business owner) is planning early for Class 7. He is polite and genuine, but in no hurry to enrol this month — a classic junior-queue nurture lead.",
+    child: "Class 7 CBSE, doing fine currently", worry: "Building strong basics early", compare: "School + YouTube free videos",
+    fit: 30, intent: 15, ded: 0, ans: "JR",
+    steps: [
+      { t: "Sun 3:00 PM · Facebook Feed Ad", d: "Clicked 'Build strong Maths basics early'.", p: 10 },
+      { t: "Sun 3:10 PM · Syllabus PDF", d: "Downloaded the Class 7 chapter checklist.", p: 5 }
+    ]
+  },
+  {
+    name: "Kavita Deshmukh", city: "Nagpur", grade: "Class 8 State Board",
+    quote: "We already have a local tutor. Just curious to see how online classes look.",
+    bio: "Kavita (38, accountant) is casually browsing after seeing a video ad. Her child already attends offline tuition, so she should get helpful info later instead of taking a senior counsellor's slot.",
+    child: "Class 8 State Board, enrolled locally", worry: "Whether online is worth switching", compare: "Existing local tutor",
+    fit: 35, intent: 10, ded: 0, ans: "JR",
+    steps: [
+      { t: "Fri 5:00 PM · YouTube Ad", d: "Clicked a short Maths trick video ad.", p: 5 },
+      { t: "Fri 5:05 PM · Homepage Visit", d: "Skimmed homepage and left her number.", p: 5 }
+    ]
+  },
+  {
+    name: "Rohan Sharma", city: "Indore", grade: "Class 7 (Student Only)",
+    quote: "Saw 50% off reel at 11:30 PM — tapped auto-fill form, ignored WhatsApp.",
+    bio: "Rohan (12, Class 7 student) tapped an Instagram ad late at night without telling his parents. Calling him wastes counsellor time and is not how families enrol — only automated parent-verification WhatsApp goes out.",
+    child: "Class 7 student browsing alone", worry: "No parent confirmation", compare: "None (casual tap)",
+    fit: 10, intent: 10, ded: -10, ans: "NO",
+    steps: [
+      { t: "11:30 PM · Instagram Reel Form", d: "Auto-filled lead form on a discount reel.", p: 10 },
+      { t: "Next Day · No Parent / No Reply", d: "Student-only lead; ignored WhatsApp verification.", p: -10 }
+    ]
+  },
+  {
+    name: "Vikram Malhotra", city: "Delhi", grade: "Class 12 JEE (Wrong Fit)",
+    quote: "Can you send free Class 12 JEE Physics revision notes?",
+    bio: "Vikram (48, architect) is looking for Class 12 JEE material, which BrightPath does not teach (scope is Classes 7–10). A quick polite message closes the loop and flags the irrelevant Search keyword to exclude.",
+    child: "Class 12 JEE aspirant (out of scope)", worry: "Free JEE notes", compare: "ALLEN / PW JEE",
+    fit: 15, intent: 15, ded: -30, ans: "NO",
+    steps: [
+      { t: "Thu 2:00 PM · Broad Google Search", d: "Clicked a broad online tuition ad.", p: 15 },
+      { t: "Thu 2:05 PM · Out of Scope Grade", d: "Class 12 JEE request — outside Grades 7–10.", p: -30 }
+    ]
+  }
+];
+
+let cur = 0, solved = new Set(), hotRight = 0, minsSaved = 0, timers = [];
+
+function tierInfo(s) {
+  if (s >= 75) return { key: "TOP", cls: "t-hot", label: "HOT · Top Counsellor (<5 min)", col: "#16a34a" };
+  if (s >= 55) return { key: "MID", cls: "t-warm", label: "WARM · Mid Counsellor (30 min)", col: "#d97706" };
+  if (s >= 35) return { key: "JR", cls: "t-jr", label: "EXPLORER · Junior Queue (2–4 hr)", col: "#2563eb" };
+  return { key: "NO", cls: "t-cold", label: "COLD · Auto WhatsApp Only", col: "#dc2626" };
+}
+
+function animateGauge(arcId, numId, target) {
+  const circ = 452.39, clamped = Math.max(0, Math.min(100, target));
+  const arc = document.getElementById(arcId);
+  const info = tierInfo(clamped);
+  arc.style.stroke = info.col;
+  arc.style.strokeDashoffset = circ * (1 - clamped / 100);
+  document.getElementById(numId).textContent = clamped;
+}
+
+function renderPills() {
+  const bar = document.getElementById("pillBar");
+  bar.innerHTML = "";
+  CASES.forEach((c, i) => {
+    const b = document.createElement("button");
+    b.className = "case-pill" + (i === cur ? " active" : "") + (solved.has(i) ? " done" : "");
+    b.textContent = i + 1;
+    b.onclick = () => loadCase(i);
+    bar.appendChild(b);
+  });
+}
+
+function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+function loadCase(idx) {
+  clearTimers();
+  cur = idx;
+  const c = CASES[idx];
+  renderPills();
+  const card = document.getElementById("caseCard");
+  card.innerHTML = `
+    <div class="parent-head">
+      <div><h2>${c.name} <span style="font-weight:400;color:var(--slate);font-size:15px;">· ${c.city}</span></h2></div>
+      <span class="badge">${c.grade}</span>
+    </div>
+    <div class="quote">"${c.quote}"</div>
+    <div class="persona-bio"><strong>Who This Parent Is:</strong> ${c.bio}</div>
+    <div class="fit-strip">
+      <div class="fit-box"><small>Child's Situation</small>${c.child}</div>
+      <div class="fit-box"><small>Core Worry</small>${c.worry}</div>
+      <div class="fit-box"><small>Comparing Against</small>${c.compare}</div>
+    </div>
+    <div style="font-size:12px;font-weight:800;color:var(--slate);text-transform:uppercase;">Customer Journey &amp; Score Signals</div>
+    <div class="timeline" id="tl">
+      ${c.steps.map(s => `
+        <div class="step ${s.p < 0 ? 'neg' : ''}">
+          <div class="step-top"><span>${s.t}</span><span class="pts ${s.p < 0 ? 'neg' : ''}">${s.p > 0 ? '+' + s.p : s.p} pts</span></div>
+          <p>${s.d}</p>
+        </div>`).join("")}
+    </div>`;
+
+  const total = Math.max(0, Math.min(100, c.fit + c.intent + c.ded));
+  document.getElementById("bFit").textContent = "+" + c.fit;
+  document.getElementById("bIntent").textContent = "+" + c.intent;
+  document.getElementById("bDed").textContent = c.ded;
+  const badge = document.getElementById("tierBadge");
+  const info = tierInfo(total);
+  badge.className = "tier-pill " + info.cls;
+  badge.textContent = info.label;
+  animateGauge("gaugeArc", "scoreNum", total);
+
+  document.querySelectorAll(".r-btn").forEach(b => b.classList.remove("correct", "wrong"));
+  const fb = document.getElementById("routeFeedback");
+  fb.className = "feedback"; fb.textContent = "";
+
+  const els = card.querySelectorAll(".step");
+  els.forEach((el, i) => {
+    timers.push(setTimeout(() => el.classList.add("show"), 180 + i * 260));
+  });
+}
+
+document.querySelectorAll(".r-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const c = CASES[cur], pick = btn.dataset.route, ok = pick === c.ans;
+    document.querySelectorAll(".r-btn").forEach(b => b.classList.remove("correct", "wrong"));
+    btn.classList.add(ok ? "correct" : "wrong");
+    const fb = document.getElementById("routeFeedback");
+    fb.className = "feedback show";
+    if (ok) {
+      fb.style.background = "#dcfce7"; fb.style.color = "#166534";
+      fb.innerHTML = `<strong>Spot on!</strong> ${c.name} scores <b>${Math.max(0, Math.min(100, c.fit + c.intent + c.ded))}/100</b> and belongs in the <b>${c.ans === 'NO' ? 'No Call (Auto WhatsApp)' : c.ans + ' Counsellor'}</b> queue.`;
+      if (!solved.has(cur)) {
+        solved.add(cur);
+        if (c.ans === "TOP") hotRight++;
+        if (c.ans === "NO" || c.ans === "JR") minsSaved += 12;
+        document.getElementById("kpiHot").textContent = hotRight + " / 3";
+        document.getElementById("kpiSaved").textContent = minsSaved + " min";
+        document.getElementById("kpiDone").textContent = solved.size + " / 10";
+        renderPills();
+      }
+    } else {
+      fb.style.background = "#fef2f2"; fb.style.color = "#991b1b";
+      fb.innerHTML = `<strong>Not quite.</strong> Check the total score — <b>${c.name}</b> fits the <b>${c.ans === 'NO' ? 'No Call (Auto WhatsApp)' : c.ans + ' Counsellor'}</b> tier.`;
+    }
+  });
+});
+
+document.getElementById("btnReplay").onclick = () => loadCase(cur);
+document.getElementById("btnNext").onclick = () => loadCase((cur + 1) % CASES.length);
+
+// Tabs
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+// Expandable toggles on Tab 3
+document.querySelectorAll("[data-toggle]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.getElementById(btn.dataset.toggle).classList.toggle("open");
+  });
+});
+
+// SCORE BUILDER
+const sbState = { grade: 30, parent: true, board: true, intents: new Set(["search", "book"]), deds: new Set() };
+const GRADES = [["Class 10 (+30)", 30], ["Class 9 (+20)", 20], ["Class 8 (+15)", 15], ["Class 7 (+10)", 10], ["Out of scope (0)", 0]];
+const INTENTS = [["search", "Google Search (+15)", 15], ["ref", "Parent Referral (+15)", 15], ["meta", "Meta Ad Click (+10)", 10], ["fee", "Fee / Teacher Page (+10)", 10], ["wa", "WhatsApp Reply (+10)", 10], ["book", "Booked Demo (+10)", 10], ["yt", "Verified Video (+5)", 5]];
+const DEDS = [["student", "Student-only / No reply (−10)", -10], ["d48", "48h Silent (−10)", -10], ["d5", "5+ Days Silent (−20)", -20], ["wrong", "Wrong Grade / Free Notes (−30)", -30]];
+
+function renderSB() {
+  const gEl = document.getElementById("sbGrade"); gEl.innerHTML = "";
+  GRADES.forEach(([l, v]) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (sbState.grade === v ? " on" : "");
+    b.textContent = l;
+    b.onclick = () => { sbState.grade = v; renderSB(); };
+    gEl.appendChild(b);
+  });
+  const fEl = document.getElementById("sbFit"); fEl.innerHTML = "";
+  [["Confirmed Parent (+15)", "parent"], ["CBSE / ICSE / State Board (+5)", "board"]].forEach(([l, k]) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (sbState[k] ? " on" : "");
+    b.textContent = l;
+    b.onclick = () => { sbState[k] = !sbState[k]; renderSB(); };
+    fEl.appendChild(b);
+  });
+  const iEl = document.getElementById("sbIntent"); iEl.innerHTML = "";
+  INTENTS.forEach(([k, l]) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (sbState.intents.has(k) ? " on" : "");
+    b.textContent = l;
+    b.onclick = () => { sbState.intents.has(k) ? sbState.intents.delete(k) : sbState.intents.add(k); renderSB(); };
+    iEl.appendChild(b);
+  });
+  const dEl = document.getElementById("sbDed"); dEl.innerHTML = "";
+  DEDS.forEach(([k, l]) => {
+    const b = document.createElement("button");
+    b.className = "chip neg" + (sbState.deds.has(k) ? " on" : "");
+    b.textContent = l;
+    b.onclick = () => { sbState.deds.has(k) ? sbState.deds.delete(k) : sbState.deds.add(k); renderSB(); };
+    dEl.appendChild(b);
+  });
+
+  const fit = Math.min(50, sbState.grade + (sbState.parent ? 15 : 0) + (sbState.board ? 5 : 0));
+  const rawInt = INTENTS.reduce((a, [k, , v]) => a + (sbState.intents.has(k) ? v : 0), 0);
+  const intent = Math.min(50, rawInt);
+  const ded = DEDS.reduce((a, [k, , v]) => a + (sbState.deds.has(k) ? v : 0), 0);
+  const total = Math.max(0, Math.min(100, fit + intent + ded));
+  const info = tierInfo(total);
+
+  document.getElementById("sbFitOut").textContent = "+" + fit;
+  document.getElementById("sbIntOut").textContent = "+" + intent + (rawInt > 50 ? " (cap)" : "");
+  document.getElementById("sbDedOut").textContent = ded;
+  const tb = document.getElementById("sbTier");
+  tb.className = "tier-pill " + info.cls; tb.textContent = info.label;
+  animateGauge("sbArc", "sbNum", total);
+
+  if (total >= 75) {
+    document.getElementById("sbSla").textContent = "Senior counsellor calls in under 5 min (staffed hours).";
+    document.getElementById("sbWa").textContent = "Instant slot confirmation + teacher clip + 1-tap reschedule.";
+    document.getElementById("sbAd").textContent = "Send 'Qualified Lead' & 'Demo Attended' back to Google/Meta.";
+  } else if (total >= 55) {
+    document.getElementById("sbSla").textContent = "Mid-level counsellor calls within 30 min.";
+    document.getElementById("sbWa").textContent = "Send 45-sec teacher proof clip + fee clarity.";
+    document.getElementById("sbAd").textContent = "Show objection-busting remarketing ads until demo booked.";
+  } else if (total >= 35) {
+    document.getElementById("sbSla").textContent = "Junior counsellor follows up in 2–4 staffed hours.";
+    document.getElementById("sbWa").textContent = "Share syllabus PDF + exam-wave check-in later.";
+    document.getElementById("sbAd").textContent = "Keep in low-cost nurture remarketing.";
+  } else {
+    document.getElementById("sbSla").textContent = "Zero counsellor call — protect team capacity.";
+    document.getElementById("sbWa").textContent = "Auto WhatsApp verifies parent role or closes politely.";
+    document.getElementById("sbAd").textContent = "Exclude from acquisition ads so budget stops leaking.";
+  }
+}
+
+loadCase(0);
+renderSB();
+</script>
+</body>
+</html>
